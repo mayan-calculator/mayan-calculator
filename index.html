@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>حاسبة التبويض</title>
+<style>
+  :root{
+    --pink:#f9748f;
+    --pink-dark:#f0657b;
+    --fertile-bg:#ffe8f0;      /* الأيام الأكثر خصوبة */
+    --fertile-bd:#f8a3b7;
+    --ovu-bg:#fff6cc;          /* يوم الإباضة */
+    --ovu-bd:#e2c642;
+    --nextp-bg:#e6f0ff;        /* أيام الدورة القادمة المتوقعة */
+    --nextp-bd:#7aa2ff;
+    --ok-bg:#d4edda; --ok-t:#155724;
+    --bad-bg:#f8d7da; --bad-t:#721c24;
+    --text:#333;
+  }
+
+  body {
+    font-family: Arial, sans-serif;
+    direction: rtl;
+    text-align: center;
+    padding: 20px;
+    background: linear-gradient(135deg, #ffe6f0, #ffffff);
+    min-height: 100vh;
+    margin: 0;
+    color: var(--text);
+  }
+  header.fancy-header {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-size: 42px;
+    font-weight: 700;
+    background: linear-gradient(90deg, #f78ca0, #f9748f);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 1px 1px 2px rgba(247, 140, 160, 0.5);
+    margin-bottom: 20px;
+    user-select: none;
+  }
+  .lang-select {
+    margin-bottom: 30px;
+    display: inline-flex;
+    gap: 15px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .lang-btn {
+    cursor: pointer;
+    background-color: var(--pink);
+    border: none;
+    color: white;
+    font-weight: 600;
+    font-size: 16px;
+    padding: 12px 30px;
+    border-radius: 30px;
+    box-shadow: 0 4px 10px rgba(249, 116, 143, 0.3);
+    transition: background-color 0.3s ease, transform 0.2s ease;
+    user-select: none;
+    min-width: 120px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .lang-btn:hover {
+    background-color: var(--pink-dark);
+    transform: scale(1.05);
+    box-shadow: 0 6px 14px rgba(240, 101, 123, 0.5);
+  }
+  h2 { font-size: 28px; margin-bottom: 15px; user-select: none; }
+  label { display: block; margin-top: 15px; font-size: 18px; user-select: none; }
+  input, button {
+    padding: 10px; margin: 10px 0; font-size: 16px; border-radius: 6px;
+    border: 1.5px solid var(--pink); outline: none; width: 100%; max-width: 300px;
+    box-sizing: border-box; transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  }
+  input:focus { border-color: var(--pink-dark); box-shadow: 0 0 6px #fbb6c1; }
+  button {
+    background-color: var(--pink); color: white; border: none; cursor: pointer;
+    font-weight: bold; width: 150px; user-select: none; border-radius: 30px;
+    box-shadow: 0 4px 10px rgba(249, 116, 143, 0.3);
+    transition: background-color 0.3s ease, transform 0.2s ease;
+  }
+  button:hover { background-color: var(--pink-dark); transform: scale(1.05); box-shadow: 0 6px 14px rgba(240, 101, 123, 0.5); }
+  .result {
+    margin-top: 25px; font-weight: bold; color: #2b7a6b; font-size: 18px;
+    min-height: 80px; user-select: text;
+  }
+  #cycleNotification {
+    margin-top: 15px; font-weight: bold; font-size: 18px; border-radius: 8px;
+    padding: 12px; display: none; max-width: 320px; margin-left: auto; margin-right: auto;
+  }
+  .circle-date {
+    display: inline-block; background-color: #fff3f6; border: 2px solid var(--pink);
+    color: var(--pink-dark); font-weight: bold; padding: 10px 14px; border-radius: 999px;
+    margin: 6px 4px; min-width: 140px;
+  }
+  #reasonSection { margin-top: 18px; display: none; }
+  .reason-btn {
+    background-color: #ffc7d2; color: #6b2840; padding: 8px 14px; border-radius: 20px;
+    border: none; margin: 6px; cursor: pointer; width: auto;
+  }
+  .reason-btn.conceive { background-color: #94d3ac; color: #11402e; }
+  #adviceBox {
+    margin-top: 12px; max-width: 520px; margin-left: auto; margin-right: auto;
+    text-align: start; background: #fff7f9; border-radius: 12px; padding: 14px; display: none;
+    border: 1px solid #ffd6e2;
+  }
+  #adviceBox strong { display:block; margin-bottom:6px; }
+  #adviceBox ul { margin: 0; padding: 0 1.2em; line-height: 1.7; }
+  .small-note { font-size: 14px; color: #666; margin-top: 8px; }
+
+  /* التقويم */
+  .calendar-wrap { max-width: 720px; margin: 18px auto 0; }
+  .calendar-head {
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding: 8px 10px; background:#fff; border-radius:10px; border:1px solid #f3c6d2;
+  }
+  .cal-title { font-weight:700; }
+  .legend { display:flex; gap:12px; flex-wrap:wrap; font-size:14px; }
+  .legend .dot{ display:inline-block; width:12px; height:12px; border-radius:50%; margin-inline-end:6px; vertical-align:middle; border:1px solid rgba(0,0,0,0.1); }
+  .dot-fertile{ background:var(--fertile-bg); border-color:var(--fertile-bd);}
+  .dot-ovulation{ background:var(--ovu-bg); border-color:var(--ovu-bd);}
+  .dot-nextp{ background:var(--nextp-bg); border-color:var(--nextp-bd);}
+
+  .calendar {
+    margin-top:10px; background:#fff; border:1px solid #f3c6d2; border-radius:12px; padding:10px;
+  }
+  .cal-grid {
+    display:grid; grid-template-columns: repeat(7, 1fr); gap: 6px; padding: 8px 6px 12px;
+  }
+  .dow { font-weight:700; font-size:14px; opacity:0.75; }
+  .day {
+    border:1px solid #f1d2da; border-radius:10px; padding:10px 0; min-height:44px;
+    font-weight:600; position:relative;
+  }
+  .muted{ opacity:0.35; }
+  .tag {
+    position:absolute; inset-inline:6px; bottom:6px; font-size:10px; padding:2px 6px; border-radius:999px; border:1px solid transparent;
+  }
+  .fertile { background:var(--fertile-bg); border-color: var(--fertile-bd); }
+  .fertile .tag{ background:#fff; border-color:var(--fertile-bd); }
+  .ovulation { background:var(--ovu-bg); border-color: var(--ovu-bd); }
+  .ovulation .tag{ background:#fff; border-color:var(--ovu-bd); }
+  .next-period { background:var(--nextp-bg); border-color: var(--nextp-bd); }
+  .next-period .tag{ background:#fff; border-color:var(--nextp-bd); }
+
+  /* دعم اتجاه LTR للإنجليزية/الفرنسية */
+  .ltr { direction:ltr; text-align:left; }
+  .rtl { direction:rtl; text-align:center; }
+</style>
+</head>
+<body>
+  <header class="fancy-header">Mayan</header>
+
+  <div class="lang-select" aria-label="اختيار اللغة / Select language / Choisir la langue">
+    <button class="lang-btn" onclick="changeLang('ar')">العربية</button>
+    <button class="lang-btn" onclick="changeLang('en')">English</button>
+    <button class="lang-btn" onclick="changeLang('fr')">Français</button>
+  </div>
+
+  <h2 id="title">حاسبة التبويض</h2>
+
+  <label id="labelLastPeriod" for="lastPeriod">أول يوم من آخر دورة شهرية:</label>
+  <input type="date" id="lastPeriod" aria-describedby="labelLastPeriod" />
+
+  <label id="labelCycleLength" for="cycleLength">طول الدورة الشهرية (بالأيام):</label>
+  <input type="number" id="cycleLength" value="28" min="21" max="35" aria-describedby="labelCycleLength" />
+  <br />
+  <button onclick="calculateOvulation()" id="btnCalculate">احسبي الآن</button>
+
+  <div class="result" id="result" role="region" aria-live="polite"></div>
+  <div id="cycleNotification" role="alert" aria-live="assertive"></div>
+
+  <!-- سؤال السبب + الأزرار -->
+  <div id="reasonSection" aria-live="polite" style="display:none;">
+    <p id="reasonQuestion" class="small-note"></p>
+    <button class="reason-btn conceive" onclick="showAdvice('conceive')"></button>
+    <button class="reason-btn" onclick="showAdvice('prevent')"></button>
+  </div>
+
+  <!-- صندوق النصائح -->
+  <div id="adviceBox" aria-live="polite"></div>
+
+  <!-- التقويم + الأسطورة -->
+  <div class="calendar-wrap" id="calendarWrap" style="display:none;">
+    <div class="calendar-head">
+      <div class="cal-title" id="calTitle"></div>
+      <div class="legend" id="legend">
+        <span><span class="dot dot-fertile"></span><span id="lgFertile">الأيام الأكثر خصوبة</span></span>
+        <span><span class="dot dot-ovulation"></span><span id="lgOvulation">يوم الإباضة</span></span>
+        <span><span class="dot dot-nextp"></span><span id="lgNextP">الدورة القادمة (متوقعة)</span></span>
+      </div>
+    </div>
+    <div class="calendar" id="calendar"></div>
+  </div>
+
+  <!-- الصوت -->
+  <audio id="successSound" src="https://www.soundjay.com/buttons/sounds/button-3.mp3" preload="auto"></audio>
+
+<script>
+/* النصوص */
+const texts = {
+  ar: {
+    title: "حاسبة التبويض",
+    labelLastPeriod: "أول يوم من آخر دورة شهرية:",
+    labelCycleLength: "طول الدورة الشهرية (بالأيام):",
+    btnCalculate: "احسبي الآن",
+    error: "يرجى إدخال جميع البيانات بشكل صحيح.",
+    ovulation: "📅 تاريخ الإباضة:",
+    fertileWindow: "🌸 الأيام الأكثر خصوبة:",
+    to: "إلى",
+    regular: "دورة منتظمة",
+    irregular: "دورة غير منتظمة",
+    reasonQuestion: "لماذا تبحثين عن أيام الإباضة؟",
+    reasonConceive: "لزيادة فرص الحمل",
+    reasonPrevent: "من أجل منع الحمل",
+    legendFertile: "الأيام الأكثر خصوبة",
+    legendOvulation: "يوم الإباضة",
+    legendNextP: "الدورة القادمة (متوقعة)",
+    note: "هذه الحسابات تقريبية وقد تختلف من امرأة لأخرى."
+  },
+  en: {
+    title: "Ovulation Calculator",
+    labelLastPeriod: "First day of last menstrual period:",
+    labelCycleLength: "Cycle length (days):",
+    btnCalculate: "Calculate Now",
+    error: "Please enter all data correctly.",
+    ovulation: "📅 Ovulation Date:",
+    fertileWindow: "🌸 Most Fertile Days:",
+    to: "to",
+    regular: "Regular cycle",
+    irregular: "Irregular cycle",
+    reasonQuestion: "Why are you checking ovulation days?",
+    reasonConceive: "To increase chances of pregnancy",
+    reasonPrevent: "To avoid pregnancy",
+    legendFertile: "Most fertile days",
+    legendOvulation: "Ovulation day",
+    legendNextP: "Next period (expected)",
+    note: "These calculations are approximate and vary by individual."
+  },
+  fr: {
+    title: "Calculateur d'ovulation",
+    labelLastPeriod: "Premier jour des dernières règles:",
+    labelCycleLength: "Durée du cycle (jours):",
+    btnCalculate: "Calculer maintenant",
+    error: "Veuillez entrer toutes les données correctement.",
+    ovulation: "📅 Date d'ovulation:",
+    fertileWindow: "🌸 Jours les plus fertiles:",
+    to: "au",
+    regular: "Cycle régulier",
+    irregular: "Cycle irrégulier",
+    reasonQuestion: "Pourquoi vérifiez-vous les jours d'ovulation ?",
+    reasonConceive: "Pour augmenter les chances de grossesse",
+    reasonPrevent: "Pour éviter une grossesse",
+    legendFertile: "Jours les plus fertiles",
+    legendOvulation: "Jour d’ovulation",
+    legendNextP: "Prochaines règles (prévues)",
+    note: "Ces calculs sont approximatifs et peuvent varier."
+  }
+};
+
+const monthNames = {
+  en: ["January","February","March","April","May","June","July","August","September","October","November","December"],
+  fr: ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"]
+};
+const frenchMonthsInArabic = ["جانفي","فيفري","مارس","أفريل","ماي","جوان","جويلية","أوت","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+const dowAr = ["الأحد","الإثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+const dowEn = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const dowFr = ["Dim","Lun","Mar","Mer","Jeu","Ven","Sam"];
+
+let currentLang = 'ar';
+
+/* تغيير اللغة (بدون تغيير هيكل الأزرار كما طلبتِ) */
+function changeLang(lang) {
+  currentLang = lang;
+  document.body.dir = (lang === 'ar') ? 'rtl' : 'ltr';
+  document.body.classList.toggle('ltr', lang !== 'ar');
+  document.body.classList.toggle('rtl', lang === 'ar');
+
+  document.getElementById('title').innerText = texts[lang].title;
+  document.getElementById('labelLastPeriod').innerText = texts[lang].labelLastPeriod;
+  document.getElementById('labelCycleLength').innerText = texts[lang].labelCycleLength;
+  document.getElementById('btnCalculate').innerText = texts[lang].btnCalculate;
+
+  document.getElementById('reasonQuestion').innerText = texts[lang].reasonQuestion;
+  document.querySelector('.reason-btn.conceive').innerText = texts[lang].reasonConceive;
+  document.querySelector('.reason-btn:not(.conceive)').innerText = texts[lang].reasonPrevent;
+
+  // تحديث أسطورة التقويم
+  document.getElementById('lgFertile').innerText = texts[lang].legendFertile;
+  document.getElementById('lgOvulation').innerText = texts[lang].legendOvulation;
+  document.getElementById('lgNextP').innerText = texts[lang].legendNextP;
+
+  // مسح النتائج عند تغيير اللغة
+  clearOutputs();
+}
+
+/* تهيئة الصوت لكل الأزرار */
+const snd = () => document.getElementById("successSound").play();
+window.addEventListener('DOMContentLoaded', () => {
+  // أزرار اللغات: نضيف تشغيل الصوت (مع بقاء onclick الأصلي كما هو)
+  document.querySelectorAll('.lang-btn').forEach(btn=>{
+    btn.addEventListener('click', snd, {capture:true}); // تشغيل مبكر للصوت
+  });
+  // زرا السبب: نضيف تشغيل الصوت
+  document.querySelectorAll('.reason-btn').forEach(btn=>{
+    btn.addEventListener('click', snd, {capture:true});
+  });
+});
+
+/* تنسيق التاريخ */
+function formatDate(date) {
+  if (!(date instanceof Date) || isNaN(date.getTime())) return '';
+  if (currentLang === 'ar') {
+    const day = date.getDate();
+    const year = date.getFullYear();
+    const monthName = frenchMonthsInArabic[date.getMonth()];
+    return `${day} ${monthName} ${year}`;
+  } else {
+    return date.toLocaleDateString(currentLang, { day:'numeric', month:'long', year:'numeric' });
+  }
+}
+
+/* نصائح عشوائية */
+const advices = {
+  ar: {
+    conceive: [
+      [
+        "مارسي الجماع كل يومين خلال الأيام الأكثر خصوبة وحتى يوم الإباضة.",
+        "احرصي على حمض الفوليك وفيتامين د والحديد قبل وأثناء المحاولة.",
+        "خفّضي الكافيين والسكريات وحافظي على وزن صحي."
+      ],
+      [
+        "راقبي إفرازات عنق الرحم والحرارة القاعدية كدلائل للإباضة.",
+        "نامي جيدًا وقلّلي التوتر لتحسين الخصوبة.",
+        "تجنّبي التدخين والكحول لتحسين جودة البويضات والحيوانات المنوية."
+      ],
+    ],
+    prevent: [
+      [
+        "تجنّبي الجماع في الأيام الأكثر خصوبة إذا لا ترغبين بالحمل.",
+        "استخدمي وسيلة منع حمل موثوقة (حبة، لاصقة، لولب...).",
+        "لا تعتمدي على الحساب فقط إن كانت دورتك غير منتظمة."
+      ],
+      [
+        "استخدمي الواقي الذكري لحماية مزدوجة من الحمل والأمراض.",
+        "دوّني تواريخ دورتك لتجنّب أخطاء التقدير."
+      ]
+    ]
+  },
+  en: {
+    conceive: [
+      [
+        "Have intercourse every 1–2 days during the fertile window through ovulation.",
+        "Take folic acid, vitamin D and iron before and during attempts.",
+        "Reduce caffeine and maintain a healthy weight."
+      ],
+      [
+        "Track signs (cervical mucus, basal body temperature).",
+        "Sleep well and manage stress to support fertility.",
+        "Avoid smoking and excessive alcohol."
+      ]
+    ],
+    prevent: [
+      [
+        "Avoid intercourse on the most fertile days if you don't want to conceive.",
+        "Use reliable contraception (pill, patch, IUD, etc.).",
+        "Don't rely on calendar-only methods with irregular cycles."
+      ],
+      [
+        "Use condoms for extra protection against pregnancy and STIs.",
+        "Record your cycles to reduce calculation mistakes."
+      ]
+    ]
+  },
+  fr: {
+    conceive: [
+      [
+        "Ayez des rapports tous les 1–2 jours pendant la fenêtre fertile jusqu'à l’ovulation.",
+        "Prenez acide folique, vitamine D et fer avant et pendant les essais.",
+        "Réduisez la caféine et maintenez un poids sain."
+      ],
+      [
+        "Suivez les signes (glaire cervicale, température basale).",
+        "Dormez bien et gérez le stress.",
+        "Évitez le tabac et l’alcool excessif."
+      ]
+    ],
+    prevent: [
+      [
+        "Évitez les rapports les jours les plus fertiles si vous ne souhaitez pas concevoir.",
+        "Utilisez une contraception fiable (pilule, patch, DIU…).",
+        "Ne comptez pas uniquement sur le calendrier si cycles irréguliers."
+      ],
+      [
+        "Utilisez des préservatifs pour une protection supplémentaire.",
+        "Notez vos cycles pour limiter les erreurs de calcul."
+      ]
+    ]
+  }
+};
+
+/* حساب الإباضة + عرض النتائج + التقويم */
+function calculateOvulation() {
+  const lastPeriodInput = document.getElementById("lastPeriod").value;
+  const cycleLengthInput = document.getElementById("cycleLength").value;
+  const resultDiv = document.getElementById("result");
+  const notif = document.getElementById("cycleNotification");
+
+  if (!lastPeriodInput || isNaN(new Date(lastPeriodInput).getTime()) || isNaN(parseInt(cycleLengthInput))) {
+    resultDiv.innerText = texts[currentLang].error;
+    notif.style.display = "none";
+    document.getElementById('reasonSection').style.display = 'none';
+    document.getElementById('adviceBox').style.display = 'none';
+    document.getElementById('calendarWrap').style.display = 'none';
+    return;
+  }
+
+  const lastPeriod = new Date(lastPeriodInput);
+  const cycleLength = parseInt(cycleLengthInput, 10);
+
+  // يوم الإباضة = أول يوم + (طول الدورة - 14)
+  const ovulationDay = new Date(lastPeriod);
+  ovulationDay.setDate(ovulationDay.getDate() + (cycleLength - 14));
+
+  // الأيام الأكثر خصوبة: من 5 أيام قبل الإباضة حتى يوم الإباضة
+  const fertileStart = new Date(ovulationDay);
+  fertileStart.setDate(fertileStart.getDate() - 5);
+
+  // بداية الدورة القادمة المتوقعة = آخر دورة + طول الدورة
+  const nextPeriodStart = new Date(lastPeriod);
+  nextPeriodStart.setDate(nextPeriodStart.getDate() + cycleLength);
+
+  // نفترض مدة الدورة المتوقع نزولها 5 أيام
+  const nextPeriodDays = 5;
+
+  // عرض النتائج (سطرين منفصلين كما طلبتِ)
+  resultDiv.innerHTML = `
+    <div>${texts[currentLang].ovulation}</div>
+    <div class="circle-date">${formatDate(ovulationDay)}</div>
+    <div style="margin-top:10px;">${texts[currentLang].fertileWindow}</div>
+    <div class="circle-date" style="display:inline-block; min-width:120px;">${formatDate(fertileStart)}</div>
+    <span style="font-weight:bold; color:#f0657b; margin:0 6px;">${texts[currentLang].to}</span>
+    <div class="circle-date" style="display:inline-block; min-width:120px;">${formatDate(ovulationDay)}</div>
+    <div class="small-note" style="margin-top:8px;">${texts[currentLang].note}</div>
+  `;
+
+  // إشعار انتظام/عدم انتظام
+  if (cycleLength >= 26 && cycleLength <= 32) {
+    notif.innerText = texts[currentLang].regular;
+    notif.style.backgroundColor = "var(--ok-bg)";
+    notif.style.color = "var(--ok-t)";
+  } else {
+    notif.innerText = texts[currentLang].irregular;
+    notif.style.backgroundColor = "var(--bad-bg)";
+    notif.style.color = "var(--bad-t)";
+  }
+  notif.style.display = "block";
+
+  // إظهار سؤال السبب
+  document.getElementById('reasonSection').style.display = 'block';
+  document.getElementById('adviceBox').style.display = 'none';
+  document.getElementById('adviceBox').innerHTML = '';
+
+  // بناء التقويم لشهر الإباضة (حتى تكون الألوان مفهومة)
+  buildCalendar(ovulationDay, fertileStart, ovulationDay, nextPeriodStart, nextPeriodDays);
+
+  // صوت الزر (يبقى كما هو)
+  document.getElementById("successSound").play();
+}
+
+/* التقويم */
+function buildCalendar(refDate, fertileStart, ovulationDay, nextPeriodStart, nextPeriodDays){
+  const calWrap = document.getElementById('calendarWrap');
+  const cal = document.getElementById('calendar');
+  const calTitle = document.getElementById('calTitle');
+
+  calWrap.style.display = 'block';
+  cal.innerHTML = ''; // reset
+
+  // نعرض شهر مرجعي هو شهر الإباضة
+  const year = refDate.getFullYear();
+  const month = refDate.getMonth(); // 0..11
+  const firstOfMonth = new Date(year, month, 1);
+  const lastOfMonth = new Date(year, month + 1, 0);
+  const daysInMonth = lastOfMonth.getDate();
+
+  // عنوان الشهر
+  let titleTxt = '';
+  if (currentLang === 'ar') {
+    titleTxt = `${frenchMonthsInArabic[month]} ${year}`;
+  } else if (currentLang === 'en') {
+    titleTxt = `${monthNames.en[month]} ${year}`;
+  } else {
+    titleTxt = `${monthNames.fr[month]} ${year}`;
+  }
+  calTitle.textContent = titleTxt;
+
+  // رؤوس الأيام
+  const grid = document.createElement('div');
+  grid.className = 'cal-grid';
+  const dows = (currentLang === 'ar') ? dowAr : (currentLang === 'en' ? dowEn : dowFr);
+  dows.forEach(d => {
+    const el = document.createElement('div');
+    el.className = 'dow';
+    el.textContent = d;
+    grid.appendChild(el);
+  });
+// نحسب إزاحة اليوم الأول (الأحد=0 حسب getDay)
+  const offset = firstOfMonth.getDay(); // 0 Sun .. 6 Sat
+
+  // نضيف أيام من الشهر السابق (رمادية) لتتماشى الشبكة
+  const prevDaysCount = offset;
+  const prevMonthLast = new Date(year, month, 0).getDate();
+  for (let i = prevDaysCount - 1; i >= 0; i--) {
+    const cell = document.createElement('div');
+    cell.className = 'day muted';
+    cell.textContent = (prevMonthLast - i);
+    grid.appendChild(cell);
+  }
+    // أداة فحص الانتماء لنطاق تاريخين (شاملَين)
+  const inRange = (d, a, b) => {
+    const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const s = new Date(a.getFullYear(), a.getMonth(), a.getDate()).getTime();
+    const e = new Date(b.getFullYear(), b.getMonth(), b.getDate()).getTime();
+    return x >= s && x <= e;
+  };
+
+  // نطاق الأيام الأكثر خصوبة
+  const fertileEnd = new Date(ovulationDay);
+  // (من fertileStart إلى ovulationDay)
+  // نطاق أيام الدورة القادمة المتوقعة
+  const nextPeriodEnd = new Date(nextPeriodStart);
+  nextPeriodEnd.setDate(nextPeriodEnd.getDate() + (nextPeriodDays - 1));
+
+  // إنشاء خلايا أيام هذا الشهر
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateObj = new Date(year, month, d);
+    const cell = document.createElement('div');
+    cell.className = 'day';
+    cell.textContent = d;
+
+    // وسم الخلية حسب النوع
+    // 1) يوم الإباضة
+    if (dateObj.toDateString() === ovulationDay.toDateString()) {
+      cell.classList.add('ovulation');
+      const t = document.createElement('div');
+      t.className = 'tag';
+      t.textContent = (currentLang === 'ar') ? 'الإباضة' : (currentLang === 'en' ? 'Ovulation' : "Ovulation");
+      cell.appendChild(t);
+    }
+    // 2) الأيام الأكثر خصوبة (من-إلى)
+    else if (inRange(dateObj, fertileStart, fertileEnd)) {
+      cell.classList.add('fertile');
+      const t = document.createElement('div');
+      t.className = 'tag';
+      t.textContent = (currentLang === 'ar') ? 'خصوبة' : (currentLang === 'en' ? 'Fertile' : 'Fertile');
+      cell.appendChild(t);
+    }
+    // 3) أيام الدورة القادمة المتوقعة (بالأزرق)
+    if (inRange(dateObj, nextPeriodStart, nextPeriodEnd)) {
+      cell.classList.add('next-period');
+      const t2 = document.createElement('div');
+      t2.className = 'tag';
+      t2.textContent = (currentLang === 'ar') ? 'الدورة' : (currentLang === 'en' ? 'Period' : 'Règles');
+      cell.appendChild(t2);
+    }
+
+    grid.appendChild(cell);
+  }
+
+  // نكمل بأيام من الشهر التالي إذا لزم
+  const totalCells = 7 + prevDaysCount + daysInMonth; // 7 للـ DOW
+  const nextFill = (Math.ceil(totalCells / 7) * 7) - totalCells;
+  for (let i = 1; i <= nextFill; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'day muted';
+    cell.textContent = i;
+    grid.appendChild(cell);
+  }
+
+  cal.innerHTML = '';
+  cal.appendChild(grid);
+}
+
+/* إظهار النصائح */
+function showAdvice(type) {
+  const listSets = advices[currentLang] && advices[currentLang][type];
+  if (!listSets) return;
+  const randomSet = listSets[Math.floor(Math.random() * listSets.length)];
+  let title =
+    (currentLang === 'ar') ? (type === 'conceive' ? "نصائح لزيادة فرص الحمل:" : "نصائح لمنع الحمل:") :
+    (currentLang === 'en') ? (type === 'conceive' ? "Tips to increase chances of pregnancy:" : "Tips to avoid pregnancy:") :
+    (type === 'conceive' ? "Conseils pour augmenter les chances de grossesse :" : "Conseils pour éviter une grossesse :");
+
+  let html = `<strong>${title}</strong><ul>`;
+  randomSet.forEach(item => { html += `<li>${item}</li>`; });
+  html += `</ul>`;
+  const box = document.getElementById('adviceBox');
+  box.innerHTML = html;
+  box.style.display = 'block';
+}
+
+/* أدوات مساعدة */
+function clearOutputs(){
+  document.getElementById('result').innerText = '';
+  document.getElementById('cycleNotification').style.display = 'none';
+  document.getElementById('reasonSection').style.display = 'none';
+  document.getElementById('adviceBox').style.display = 'none';
+  document.getElementById('calendarWrap').style.display = 'none';
+}
+
+/* البدء باللغة العربية */
+changeLang('ar');
+</script>
+</body>
+</html>
+ 
